@@ -1,33 +1,51 @@
-"""
-This example run script shows how to run the Twitter.com scraper defined in ./twitter.py
-It scrapes product data and product search and saves it to ./results/
+"""Run one scraper function with named arguments supplied as JSON."""
 
-To run this script set the env variable $SCRAPFLY_KEY with your scrapfly API key:
-$ export $SCRAPFLY_KEY="your key from https://scrapfly.io/dashboard"
-"""
-from pathlib import Path
+import argparse
 import asyncio
 import json
-import twitter
+import os
+import sys
+from contextlib import redirect_stdout
+from datetime import date
+from decimal import Decimal
+from uuid import uuid4
 
-output = Path(__file__).parent / "results"
-output.mkdir(exist_ok=True)
+from preview import Example
 
 
-async def run():
-    twitter.BASE_CONFIG["debug"] = True
+class Scraper:
+    @staticmethod
+    def encode(value):
+        if isinstance(value, date):
+            return value.isoformat()
+        if isinstance(value, Decimal):
+            return str(value)
+        raise TypeError(f"Unsupported output type: {type(value).__name__}")
 
-    print("running X.com tweet scrape and saving results to ./results directory")
+    @staticmethod
+    async def run(name: str, inputs: dict):
+        import twitter as scraper
 
-    url = "https://x.com/robinhanson/status/1872047986873885082"
-    tweet = await twitter.scrape_tweet(url)
-    output.joinpath("tweet.json").write_text(json.dumps(tweet, indent=2, ensure_ascii=False), encoding="utf-8")
-    
-    url = "https://x.com/robinhanson/"
-    profile = await twitter.scrape_profile(url)
-    output.joinpath("profile.json").write_text(json.dumps(profile, indent=2, ensure_ascii=False), encoding="utf-8")
-
+        scraper.BASE_CONFIG.update(tags=["x-twitter-scraper"], correlation_id=f"example-{uuid4().hex}")
+        if name == "scrape_profile":
+            return await scraper.scrape_profile(**inputs)
+        if name == "scrape_tweet":
+            return await scraper.scrape_tweet(**inputs)
+        raise ValueError(f"Unknown function: {name}")
 
 
 if __name__ == "__main__":
-    asyncio.run(run())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("function", choices=Example.describe())
+    parser.add_argument("inputs", help="JSON object with the function's named arguments")
+    args = parser.parse_args()
+    try:
+        values = json.loads(args.inputs)
+        Example.validate(args.function, values)
+    except (TypeError, ValueError) as exc:
+        parser.error(str(exc))
+    if not os.getenv("SCRAPFLY_KEY"):
+        parser.error("Set SCRAPFLY_KEY in your environment")
+    with redirect_stdout(sys.stderr):
+        result = asyncio.run(Scraper.run(args.function, values))
+    print(json.dumps(result, default=Scraper.encode, indent=2, ensure_ascii=False))
