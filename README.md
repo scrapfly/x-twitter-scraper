@@ -9,7 +9,7 @@
 
 Use `scrape_profile` for a profile URL and `scrape_tweet` for a single post. The latter keeps the original Twitter function name.
 
-[Guide](https://scrapfly.io/blog/posts/how-to-scrape-twitter) · [Python SDK](https://github.com/scrapfly/python-scrapfly) · [Live tests](https://github.com/scrapfly/scrapfly-scrapers/blob/ci-status/status/twitter-scraper.md)
+[Extracted fields](#extracted-fields) · [Guide](https://scrapfly.io/blog/posts/how-to-scrape-twitter) · [Python SDK](https://github.com/scrapfly/python-scrapfly) · [Live tests](https://github.com/scrapfly/scrapfly-scrapers/blob/ci-status/status/twitter-scraper.md)
 
 ## Choose a function
 
@@ -32,6 +32,45 @@ poetry run python run.py scrape_profile '{"url": "URL"}'
 The command prints JSON to standard output. Add `> result.json` to save it. A single call can fetch multiple pages and use [API credits](https://scrapfly.io/pricing). Only request data you have permission to access.
 
 If the command reports a missing argument, check the required inputs above. To test the launcher without sending requests, run `python -m unittest -v test_preview`.
+
+## Extracted fields
+
+Each JSON Schema lists common fields. A page may omit some of them.
+
+### `scrape_profile`
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {"type": "string"},
+    "rest_id": {"type": "string"},
+    "verified": {"type": "boolean"},
+    "fast_followers_count": {"type": "integer"},
+    "followers_count": {"type": "integer"},
+    "friends_count": {"type": "integer"},
+    "description": {"type": "string"}
+  }
+}
+```
+
+<details>
+<summary><code>scrape_tweet</code> · id, conversation_id, text, retweet_count</summary>
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {"type": "string"},
+    "conversation_id": {"type": "string"},
+    "text": {"type": "string"},
+    "retweet_count": {"type": "integer"},
+    "reply_count": {"type": "integer"}
+  }
+}
+```
+
+</details>
 
 ## Source
 
